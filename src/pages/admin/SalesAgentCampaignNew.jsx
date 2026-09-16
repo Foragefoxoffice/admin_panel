@@ -4,6 +4,7 @@ import {
   searchSalesRecipientUsers,
   createSalesCampaign,
   fetchRecipientCandidates,
+  fetchVariableFieldOptions,
 } from "../../utils/api";
 
 const MAX_RECIPIENTS = 100;
@@ -13,6 +14,9 @@ const SalesAgentCampaignNew = () => {
   const [templatesLoading, setTemplatesLoading] = useState(false);
   const [templatesError, setTemplatesError] = useState("");
   const [selectedTemplate, setSelectedTemplate] = useState(null);
+
+  const [variableOptions, setVariableOptions] = useState([]);
+  const [variableMappings, setVariableMappings] = useState([]); // [{ field, customValue }], one per {{n}}
 
   const [recipientMode, setRecipientMode] = useState("specific"); // "status" | "date" | "specific"
 
@@ -50,6 +54,22 @@ const SalesAgentCampaignNew = () => {
     } finally {
       setTemplatesLoading(false);
     }
+  };
+
+  useEffect(() => {
+    fetchVariableFieldOptions()
+      .then((data) => setVariableOptions(data.options || []))
+      .catch(() => setVariableOptions([]));
+  }, []);
+
+  const handleSelectTemplate = (t) => {
+    setSelectedTemplate(t);
+    const count = t.bodyVariableCount || 0;
+    setVariableMappings(Array.from({ length: count }, () => ({ field: "name", customValue: "" })));
+  };
+
+  const updateVariableMapping = (index, patch) => {
+    setVariableMappings((prev) => prev.map((m, i) => (i === index ? { ...m, ...patch } : m)));
   };
 
   useEffect(() => {
@@ -133,8 +153,12 @@ const SalesAgentCampaignNew = () => {
     setRawNumbers("");
   };
 
+  const needsVariableMapping = variableMappings.length > 0;
+  const variableMappingIncomplete = variableMappings.some((m) => m.field === "custom" && !m.customValue.trim());
+
   const handleSend = async () => {
     if (!selectedTemplate || selectedRecipients.length === 0) return;
+    if (variableMappingIncomplete) return;
     setSending(true);
     setSendError("");
     setSendResult(null);
@@ -143,6 +167,7 @@ const SalesAgentCampaignNew = () => {
         templateName: selectedTemplate.name,
         templateLanguage: selectedTemplate.language,
         recipients: selectedRecipients,
+        ...(needsVariableMapping ? { variableMappings } : {}),
       });
       setSendResult(result);
     } catch (err) {
@@ -177,7 +202,7 @@ const SalesAgentCampaignNew = () => {
               <button
                 type="button"
                 key={`${t.name}_${t.language}`}
-                onClick={() => setSelectedTemplate(t)}
+                onClick={() => handleSelectTemplate(t)}
                 className={`text-left border-2 rounded-lg p-4 ${
                   selectedTemplate?.name === t.name && selectedTemplate?.language === t.language
                     ? "border-[#51216E] bg-purple-50"
@@ -200,6 +225,45 @@ const SalesAgentCampaignNew = () => {
                 )}
               </button>
             ))}
+          </div>
+        )}
+
+        {needsVariableMapping && (
+          <div className="mt-4 border-t border-gray-100 pt-4 space-y-3">
+            <p className="text-sm font-semibold text-[#35095E]">Map template variables</p>
+            {variableMappings.map((mapping, index) => (
+              <div key={index} className="flex flex-wrap gap-3 items-end">
+                <span className="text-xs font-mono text-gray-500 pb-2">{`{{${index + 1}}}`}</span>
+                <div>
+                  <select
+                    value={mapping.field}
+                    onChange={(e) => updateVariableMapping(index, { field: e.target.value })}
+                    className="border-2 border-[#282C35] rounded-lg px-3 py-2 text-sm outline-none bg-white"
+                  >
+                    {variableOptions.map((opt) => (
+                      <option key={opt.value} value={opt.value}>{opt.label}</option>
+                    ))}
+                  </select>
+                </div>
+                {mapping.field === "custom" && (
+                  <div>
+                    <input
+                      type="text"
+                      value={mapping.customValue}
+                      onChange={(e) => updateVariableMapping(index, { customValue: e.target.value })}
+                      placeholder="e.g. NEET Aspirant"
+                      className="w-56 border-2 border-[#282C35] rounded-lg px-3 py-2 text-sm outline-none"
+                    />
+                  </div>
+                )}
+                {mapping.field !== "custom" && (
+                  <span className="text-xs text-gray-400 pb-2">Falls back to "there" if missing.</span>
+                )}
+              </div>
+            ))}
+            {variableMappingIncomplete && (
+              <p className="text-xs text-red-600">Enter the fixed text for every "Fixed text" variable before sending.</p>
+            )}
           </div>
         )}
       </div>
@@ -448,7 +512,7 @@ const SalesAgentCampaignNew = () => {
         <button
           type="button"
           className="btn disabled:opacity-40 disabled:cursor-not-allowed"
-          disabled={!selectedTemplate || selectedRecipients.length === 0 || overLimit || sending}
+          disabled={!selectedTemplate || selectedRecipients.length === 0 || overLimit || variableMappingIncomplete || sending}
           onClick={handleSend}
         >
           {sending ? "Sending…" : `Send to ${selectedRecipients.length} recipient(s)`}

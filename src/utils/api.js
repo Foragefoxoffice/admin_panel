@@ -1007,5 +1007,15 @@ export const fetchRecipientCandidates = async (params) => {
   }
 };
 
+export const fetchVariableFieldOptions = async () => {
+  try {
+    const { data } = await API.get("/sales-agent/admin/variable-field-options");
+    return data;
+  } catch (error) {
+    console.error("Fetch Variable Field Options Error:", error);
+    throw error;
+  }
+};
+
 export default API;
 
