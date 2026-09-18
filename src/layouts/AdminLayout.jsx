@@ -121,8 +121,17 @@ function buildMenuItems(navigate) {
         { key: '/admin/ai/translation',        label: 'Translation (Hindi)', icon: <PlusOutlined />,      onClick: go('/admin/ai/translation') },
         { key: '/admin/ai/translation/entries', label: 'Translation Entries', icon: <UnorderedListOutlined />, onClick: go('/admin/ai/translation/entries') },
         { key: '/admin/ai/chat-usage',         label: 'Chat Usage',      icon: <DollarCircleOutlined />,  onClick: go('/admin/ai/chat-usage') },
+      ],
+    },
+    {
+      key: 'ai-employee-group',
+      icon: <MessageOutlined />,
+      label: 'AI Employee',
+      children: [
         { key: '/admin/sales-agent/conversations', label: 'WhatsApp Sales Conversations', icon: <MessageOutlined />, onClick: go('/admin/sales-agent/conversations') },
         { key: '/admin/sales-agent/campaigns', label: 'WhatsApp Sales Campaigns', icon: <SendOutlined />, onClick: go('/admin/sales-agent/campaigns') },
+        { key: '/admin/sales-agent/knowledge', label: 'WhatsApp Sales Knowledge Base', icon: <RobotOutlined />, onClick: go('/admin/sales-agent/knowledge') },
+        { key: '/admin/sales-agent/personal-coupons', label: 'WhatsApp Sales Personal Coupons', icon: <GiftOutlined />, onClick: go('/admin/sales-agent/personal-coupons') },
       ],
     },
     { key: '/admin/reports',           icon: <BarChartOutlined />, label: 'Reports',       onClick: go('/admin/reports') },
@@ -169,7 +178,8 @@ function getOpenKey(pathname) {
   if (['/admin/free-materials','/admin/free-material-upload'].some(p => pathname.startsWith(p))) return 'free-group';
   if (['/admin/news','/admin/addnews'].some(p => pathname.startsWith(p))) return 'news-group';
   if (['/admin/banners','/admin/addbanners'].some(p => pathname.startsWith(p))) return 'banners-group';
-  if (['/admin/ai/dictionary', '/admin/ai/test-series-dictionary', '/admin/ai/translation', '/admin/ai/chat-usage', '/admin/sales-agent'].some(p => pathname.startsWith(p))) return 'ai-group';
+  if (['/admin/ai/dictionary', '/admin/ai/test-series-dictionary', '/admin/ai/translation', '/admin/ai/chat-usage'].some(p => pathname.startsWith(p))) return 'ai-group';
+  if (pathname.startsWith('/admin/sales-agent')) return 'ai-employee-group';
   // (translation/entries is covered by the '/admin/ai/translation' prefix above)
   return null;
 }
@@ -206,6 +216,8 @@ const PAGE_LABELS = {
   '/admin/ai/chat-usage':        { label: 'AI Chat — Usage & Cost',  icon: <DollarCircleOutlined /> },
   '/admin/sales-agent/conversations': { label: 'WhatsApp Sales Conversations', icon: <MessageOutlined /> },
   '/admin/sales-agent/campaigns': { label: 'WhatsApp Sales Campaigns', icon: <SendOutlined /> },
+  '/admin/sales-agent/knowledge': { label: 'WhatsApp Sales Knowledge Base', icon: <RobotOutlined /> },
+  '/admin/sales-agent/personal-coupons': { label: 'WhatsApp Sales Personal Coupons', icon: <GiftOutlined /> },
   '/admin/sales-agent/campaigns/new': { label: 'WhatsApp Sales — New Campaign', icon: <SendOutlined /> },
   '/admin/test-series':         { label: 'Test Series — Packages',  icon: <SnippetsOutlined /> },
   '/admin/test-series/questions': { label: 'Test Series — Questions', icon: <QuestionCircleOutlined /> },

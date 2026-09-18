@@ -1017,5 +1017,75 @@ export const fetchVariableFieldOptions = async () => {
   }
 };
 
+export const fetchSalesKnowledgeBase = async () => {
+  try {
+    const { data } = await API.get("/sales-agent/admin/knowledge");
+    return data;
+  } catch (error) {
+    console.error("Fetch Sales Knowledge Base Error:", error);
+    throw error;
+  }
+};
+
+export const updateSalesKnowledgeBase = async (content) => {
+  try {
+    const { data } = await API.put("/sales-agent/admin/knowledge", { content });
+    return data;
+  } catch (error) {
+    console.error("Update Sales Knowledge Base Error:", error);
+    throw error;
+  }
+};
+
+export const fetchSalesRules = async () => {
+  try {
+    const { data } = await API.get("/sales-agent/admin/rules");
+    return data;
+  } catch (error) {
+    console.error("Fetch Sales Rules Error:", error);
+    throw error;
+  }
+};
+
+export const createSalesRule = async (text) => {
+  try {
+    const { data } = await API.post("/sales-agent/admin/rules", { text });
+    return data;
+  } catch (error) {
+    console.error("Create Sales Rule Error:", error);
+    throw error;
+  }
+};
+
+export const deleteSalesRule = async (id) => {
+  try {
+    const { data } = await API.delete(`/sales-agent/admin/rules/${id}`);
+    return data;
+  } catch (error) {
+    console.error("Delete Sales Rule Error:", error);
+    throw error;
+  }
+};
+
+export const importPersonalCoupons = async (rows) => {
+  try {
+    const { data } = await API.post("/sales-agent/admin/personal-coupons/import", { rows });
+    return data;
+  } catch (error) {
+    console.error("Import Personal Coupons Error:", error);
+    throw error;
+  }
+};
+
+export const fetchPersonalCoupons = async () => {
+  try {
+    const { data } = await API.get("/sales-agent/admin/personal-coupons");
+    return data;
+  } catch (error) {
+    console.error("Fetch Personal Coupons Error:", error);
+    throw error;
+  }
+};
+
 export default API;
 

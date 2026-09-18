@@ -57,6 +57,8 @@ import SalesAgentConversations from './pages/admin/SalesAgentConversations';
 import SalesAgentConversationDetail from './pages/admin/SalesAgentConversationDetail';
 import SalesAgentCampaigns from './pages/admin/SalesAgentCampaigns';
 import SalesAgentCampaignNew from './pages/admin/SalesAgentCampaignNew';
+import SalesAgentKnowledgeBase from './pages/admin/SalesAgentKnowledgeBase';
+import SalesAgentPersonalCoupons from './pages/admin/SalesAgentPersonalCoupons';
 import AiChatUsage from './pages/admin/AiChatUsage';
 import Translation from './pages/admin/Translation';
 import TranslationEntries from './pages/admin/TranslationEntries';
@@ -185,6 +187,8 @@ function App() {
             <Route path="sales-agent/conversations/:id" element={<SalesAgentConversationDetail />} />
             <Route path="sales-agent/campaigns" element={<SalesAgentCampaigns />} />
             <Route path="sales-agent/campaigns/new" element={<SalesAgentCampaignNew />} />
+            <Route path="sales-agent/knowledge" element={<SalesAgentKnowledgeBase />} />
+            <Route path="sales-agent/personal-coupons" element={<SalesAgentPersonalCoupons />} />
           </Route>
 
           {/* Redirect root to login */}
