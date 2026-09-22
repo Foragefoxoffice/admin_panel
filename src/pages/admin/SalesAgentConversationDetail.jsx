@@ -85,6 +85,16 @@ const SalesAgentConversationDetail = () => {
         <div className="p-4 mb-6 rounded-lg bg-red-100 text-red-800 border border-red-200">{error}</div>
       )}
 
+      {conversation.needsHuman && (
+        <div className="p-4 mb-6 rounded-lg bg-amber-100 text-amber-900 border border-amber-200 text-sm">
+          🔔 The AI flagged this conversation for human follow-up
+          {conversation.needsHumanReason ? `: ${conversation.needsHumanReason}` : "."}
+          {conversation.needsHumanAt && (
+            <span className="text-amber-700"> ({new Date(conversation.needsHumanAt).toLocaleString()})</span>
+          )}
+        </div>
+      )}
+
       <div className="bg-white rounded-lg shadow-md p-6 mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-bold">{conversation.phoneNumber}</h1>

@@ -27,6 +27,7 @@ const SalesAgentConversations = () => {
   const [page, setPage] = useState(1);
   const [stage, setStage] = useState("");
   const [search, setSearch] = useState("");
+  const [needsHumanOnly, setNeedsHumanOnly] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -39,6 +40,7 @@ const SalesAgentConversations = () => {
         pageSize: PAGE_SIZE,
         ...(stage ? { stage } : {}),
         ...(search.trim() ? { search: search.trim() } : {}),
+        ...(needsHumanOnly ? { needsHuman: true } : {}),
       });
       setConversations(data.conversations);
       setTotal(data.total);
@@ -52,7 +54,7 @@ const SalesAgentConversations = () => {
   useEffect(() => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, stage]);
+  }, [page, stage, needsHumanOnly]);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
@@ -98,6 +100,17 @@ const SalesAgentConversations = () => {
               ))}
             </select>
           </div>
+          <label className="flex items-center gap-2 text-sm text-gray-700 pb-2">
+            <input
+              type="checkbox"
+              checked={needsHumanOnly}
+              onChange={(e) => {
+                setNeedsHumanOnly(e.target.checked);
+                setPage(1);
+              }}
+            />
+            🔔 Needs human only
+          </label>
           <button type="submit" className="btn">Search</button>
           <span className="text-xs text-gray-500 ml-auto">{total} total conversations</span>
         </form>
@@ -126,7 +139,10 @@ const SalesAgentConversations = () => {
                     className="border-t border-gray-100 hover:bg-purple-50 cursor-pointer"
                     onClick={() => navigate(`/admin/sales-agent/conversations/${c.id}`)}
                   >
-                    <td className="px-4 py-3 font-semibold text-[#35095E]">{c.phoneNumber}</td>
+                    <td className="px-4 py-3 font-semibold text-[#35095E]">
+                      {c.needsHuman && <span title={c.needsHumanReason || "Needs human"} className="mr-1">🔔</span>}
+                      {c.phoneNumber}
+                    </td>
                     <td className="px-4 py-3 text-gray-600">
                       {c.user ? (c.user.name || c.user.email || `#${c.user.id}`) : <span className="text-gray-300">Unknown</span>}
                     </td>

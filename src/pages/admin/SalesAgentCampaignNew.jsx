@@ -18,6 +18,11 @@ const SalesAgentCampaignNew = () => {
   const [variableOptions, setVariableOptions] = useState([]);
   const [variableMappings, setVariableMappings] = useState([]); // [{ field, customValue }], one per {{n}}
 
+  const [headerMediaUrl, setHeaderMediaUrl] = useState("");
+  const [couponCodeField, setCouponCodeField] = useState("activeCoupon"); // "activeCoupon" | "personalCoupon" | "custom"
+  const [couponCodeCustomValue, setCouponCodeCustomValue] = useState("");
+  const [urlButtonValue, setUrlButtonValue] = useState("");
+
   const [recipientMode, setRecipientMode] = useState("specific"); // "status" | "date" | "specific"
 
   const [userQuery, setUserQuery] = useState("");
@@ -66,6 +71,10 @@ const SalesAgentCampaignNew = () => {
     setSelectedTemplate(t);
     const count = t.bodyVariableCount || 0;
     setVariableMappings(Array.from({ length: count }, () => ({ field: "name", customValue: "" })));
+    setHeaderMediaUrl("");
+    setCouponCodeField("activeCoupon");
+    setCouponCodeCustomValue("");
+    setUrlButtonValue("");
   };
 
   const updateVariableMapping = (index, patch) => {
@@ -156,9 +165,20 @@ const SalesAgentCampaignNew = () => {
   const needsVariableMapping = variableMappings.length > 0;
   const variableMappingIncomplete = variableMappings.some((m) => m.field === "custom" && !m.customValue.trim());
 
+  const needsHeaderMedia = ["IMAGE", "VIDEO", "DOCUMENT"].includes(selectedTemplate?.headerFormat);
+  const headerMediaMissing = needsHeaderMedia && !headerMediaUrl.trim();
+
+  const needsCouponCodeMapping = (selectedTemplate?.buttons || []).some((b) => b.type === "COPY_CODE");
+  const couponCodeMissing = needsCouponCodeMapping && couponCodeField === "custom" && !couponCodeCustomValue.trim();
+
+  const needsUrlButtonValue = (selectedTemplate?.buttons || []).some((b) => b.type === "URL" && b.hasDynamicUrl);
+  const urlButtonMissing = needsUrlButtonValue && !urlButtonValue.trim();
+
+  const templateMappingIncomplete = variableMappingIncomplete || headerMediaMissing || couponCodeMissing || urlButtonMissing;
+
   const handleSend = async () => {
     if (!selectedTemplate || selectedRecipients.length === 0) return;
-    if (variableMappingIncomplete) return;
+    if (templateMappingIncomplete) return;
     setSending(true);
     setSendError("");
     setSendResult(null);
@@ -168,6 +188,11 @@ const SalesAgentCampaignNew = () => {
         templateLanguage: selectedTemplate.language,
         recipients: selectedRecipients,
         ...(needsVariableMapping ? { variableMappings } : {}),
+        ...(needsCouponCodeMapping
+          ? { couponCodeMapping: { field: couponCodeField, customValue: couponCodeCustomValue } }
+          : {}),
+        ...(needsHeaderMedia ? { headerMediaUrl } : {}),
+        ...(needsUrlButtonValue ? { urlButtonValue } : {}),
       });
       setSendResult(result);
     } catch (err) {
@@ -263,6 +288,74 @@ const SalesAgentCampaignNew = () => {
             ))}
             {variableMappingIncomplete && (
               <p className="text-xs text-red-600">Enter the fixed text for every "Fixed text" variable before sending.</p>
+            )}
+          </div>
+        )}
+
+        {needsHeaderMedia && (
+          <div className="mt-4 border-t border-gray-100 pt-4">
+            <p className="text-sm font-semibold text-[#35095E] mb-2">
+              Header {selectedTemplate.headerFormat?.toLowerCase()} URL
+            </p>
+            <input
+              type="text"
+              value={headerMediaUrl}
+              onChange={(e) => setHeaderMediaUrl(e.target.value)}
+              placeholder={`Public URL for the header ${selectedTemplate.headerFormat?.toLowerCase()}`}
+              className="w-full border-2 border-[#282C35] rounded-lg px-3 py-2 text-sm outline-none"
+            />
+            {headerMediaMissing && (
+              <p className="text-xs text-red-600 mt-2">Enter a URL for the header before sending.</p>
+            )}
+          </div>
+        )}
+
+        {needsCouponCodeMapping && (
+          <div className="mt-4 border-t border-gray-100 pt-4">
+            <p className="text-sm font-semibold text-[#35095E] mb-2">Map coupon code button to</p>
+            <div className="flex flex-wrap gap-3 items-end">
+              <select
+                value={couponCodeField}
+                onChange={(e) => setCouponCodeField(e.target.value)}
+                className="border-2 border-[#282C35] rounded-lg px-3 py-2 text-sm outline-none bg-white"
+              >
+                <option value="activeCoupon">Live active coupon (general)</option>
+                <option value="personalCoupon">Recipient's personal coupon</option>
+                <option value="custom">Fixed code for everyone</option>
+              </select>
+              {couponCodeField === "custom" && (
+                <input
+                  type="text"
+                  value={couponCodeCustomValue}
+                  onChange={(e) => setCouponCodeCustomValue(e.target.value)}
+                  placeholder="e.g. MITOSAI17"
+                  className="w-48 border-2 border-[#282C35] rounded-lg px-3 py-2 text-sm outline-none"
+                />
+              )}
+            </div>
+            {couponCodeField === "personalCoupon" && (
+              <p className="text-xs text-gray-400 mt-2">
+                Recipients with no personal coupon assigned will fail to send — check the Personal Coupons page first.
+              </p>
+            )}
+            {couponCodeMissing && (
+              <p className="text-xs text-red-600 mt-2">Enter the fixed coupon code before sending.</p>
+            )}
+          </div>
+        )}
+
+        {needsUrlButtonValue && (
+          <div className="mt-4 border-t border-gray-100 pt-4">
+            <p className="text-sm font-semibold text-[#35095E] mb-2">Button link value</p>
+            <input
+              type="text"
+              value={urlButtonValue}
+              onChange={(e) => setUrlButtonValue(e.target.value)}
+              placeholder="e.g. promo123 (fills the {{1}} in the button's URL)"
+              className="w-full border-2 border-[#282C35] rounded-lg px-3 py-2 text-sm outline-none"
+            />
+            {urlButtonMissing && (
+              <p className="text-xs text-red-600 mt-2">Enter a value for the button link before sending.</p>
             )}
           </div>
         )}
@@ -512,7 +605,7 @@ const SalesAgentCampaignNew = () => {
         <button
           type="button"
           className="btn disabled:opacity-40 disabled:cursor-not-allowed"
-          disabled={!selectedTemplate || selectedRecipients.length === 0 || overLimit || variableMappingIncomplete || sending}
+          disabled={!selectedTemplate || selectedRecipients.length === 0 || overLimit || templateMappingIncomplete || sending}
           onClick={handleSend}
         >
           {sending ? "Sending…" : `Send to ${selectedRecipients.length} recipient(s)`}
