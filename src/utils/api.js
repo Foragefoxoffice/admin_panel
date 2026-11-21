@@ -2,7 +2,7 @@ import axios from "axios";
 
 // Axios instance with base URL
 const API = axios.create({
-  baseURL: "https://mitoslearning.in/api",
+  baseURL: "http://localhost:5008/api",
 });
 
 // Interceptor to attach the token with every request
@@ -482,6 +482,20 @@ export const sendAdminNotification = async (payload, imageFile) => {
     console.error("Error sending notification:", error.response?.data || error.message);
     throw error;
   }
+};
+
+// Admin notification history — one entry per send (with delivery counts)
+export const fetchNotificationCampaigns = async ({ page = 1, limit = 20, platform } = {}) => {
+  const { data } = await API.get("/notifications/admin/campaigns", {
+    params: { page, limit, ...(platform ? { platform } : {}) },
+  });
+  return data;
+};
+
+// Sends made before campaign tracking existed (no delivery counts)
+export const fetchLegacyNotificationHistory = async ({ page = 1, limit = 20 } = {}) => {
+  const { data } = await API.get("/notifications/admin/legacy", { params: { page, limit } });
+  return data;
 };
 
 /* ======================================================
@@ -1089,3 +1103,35 @@ export const fetchPersonalCoupons = async () => {
 
 export default API;
 
+
+// ==========================
+// Topic Explanation Videos (YouTube, one per topic)
+// ==========================
+
+export const fetchTopicVideos = async ({ subjectId, chapterId } = {}) => {
+  const { data } = await API.get("/topic-videos/admin", {
+    params: { subjectId: subjectId || undefined, chapterId: chapterId || undefined },
+  });
+  return data;
+};
+
+export const fetchTopicVideoByTopic = async (topicId) => {
+  const { data } = await API.get(`/topic-videos/topic/${topicId}`);
+  return data.video; // null when the topic has no video
+};
+
+// Creates the topic's video, or replaces the existing one
+export const saveTopicVideo = async ({ topicId, title, youtubeUrl, isPremium }) => {
+  const { data } = await API.post("/topic-videos", { topicId, title, youtubeUrl, isPremium });
+  return data; // { message, replaced, video }
+};
+
+export const updateTopicVideo = async (id, changes) => {
+  const { data } = await API.patch(`/topic-videos/${id}`, changes);
+  return data.video;
+};
+
+export const deleteTopicVideo = async (id) => {
+  const { data } = await API.delete(`/topic-videos/${id}`);
+  return data;
+};

@@ -47,6 +47,7 @@ const SalesAgentCampaignNew = () => {
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState("");
   const [sendResult, setSendResult] = useState(null);
+  const [forceResend, setForceResend] = useState(false);
 
   const loadTemplates = async () => {
     setTemplatesLoading(true);
@@ -187,6 +188,7 @@ const SalesAgentCampaignNew = () => {
         templateName: selectedTemplate.name,
         templateLanguage: selectedTemplate.language,
         recipients: selectedRecipients,
+        ...(forceResend ? { forceResend: true } : {}),
         ...(needsVariableMapping ? { variableMappings } : {}),
         ...(needsCouponCodeMapping
           ? { couponCodeMapping: { field: couponCodeField, customValue: couponCodeCustomValue } }
@@ -407,7 +409,9 @@ const SalesAgentCampaignNew = () => {
                 className="border-2 border-[#282C35] rounded-lg px-3 py-2 text-sm outline-none bg-white"
               >
                 <option value="REGISTERED">Registered</option>
-                <option value="TRIALED">Trial</option>
+                <option value="TRIALED">Trial (all)</option>
+                <option value="TRIAL_ACTIVE">Active trial</option>
+                <option value="TRIAL_ENDED">Trial ended</option>
                 <option value="PREMIUM">Premium</option>
                 <option value="SUSPENDED">Suspended</option>
               </select>
@@ -602,6 +606,22 @@ const SalesAgentCampaignNew = () => {
         {sendError && (
           <div className="p-4 mb-4 rounded-lg bg-red-100 text-red-800 border border-red-200">{sendError}</div>
         )}
+        <label className="flex items-start gap-2 text-sm text-gray-700 mb-4">
+          <input
+            type="checkbox"
+            className="mt-1"
+            checked={forceResend}
+            onChange={(e) => setForceResend(e.target.checked)}
+          />
+          <span>
+            Send even if this template was already sent to a recipient recently
+            <span className="block text-xs text-gray-500 mt-0.5">
+              This only bypasses our own 7-day repeat-send check — it can't override WhatsApp's own delivery limits.
+              Meta throttles MARKETING-category templates sent too often to the same number regardless of this
+              setting, and repeated sends risk your WhatsApp Business Account's quality rating.
+            </span>
+          </span>
+        </label>
         <button
           type="button"
           className="btn disabled:opacity-40 disabled:cursor-not-allowed"

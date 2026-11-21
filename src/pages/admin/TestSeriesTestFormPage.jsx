@@ -19,6 +19,7 @@ export default function TestSeriesTestFormPage() {
   const [name, setName] = useState("");
   const [duration, setDuration] = useState(200);
   const [videoUrl, setVideoUrl] = useState("");
+  const [materialVideoUrl, setMaterialVideoUrl] = useState("");
   const [syllabus, setSyllabus] = useState("");
   const [subjectConfigs, setSubjectConfigs] = useState(DEFAULT_SUBJECT_CONFIGS);
   const [loading, setLoading] = useState(false);
@@ -43,6 +44,7 @@ export default function TestSeriesTestFormPage() {
         setName(data.name);
         setDuration(data.duration);
         setVideoUrl(data.videoUrl || "");
+        setMaterialVideoUrl(data.materialVideoUrl || "");
         setSyllabus(data.syllabus || "");
         setNotesUrl(data.notesUrl || "");
         setNotesFileName(data.notesFileName || "");
@@ -133,7 +135,7 @@ export default function TestSeriesTestFormPage() {
 
     setLoading(true);
     try {
-      const payload = { name, duration: Number(duration), totalQuestions, subjectConfigs, videoUrl: videoUrl.trim() || null, syllabus: syllabus.trim() || null };
+      const payload = { name, duration: Number(duration), totalQuestions, subjectConfigs, videoUrl: videoUrl.trim() || null, materialVideoUrl: materialVideoUrl.trim() || null, syllabus: syllabus.trim() || null };
 
       if (isEdit) {
         await axios.put(`${API_BASE_URL}/test-series/tests/${testId}`, payload, { headers });
@@ -203,10 +205,30 @@ export default function TestSeriesTestFormPage() {
           />
         </div>
 
-        {/* Video Explanation URL */}
+        {/* Material Video URL */}
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">
-            Video Explanation URL
+            Material Video URL
+            <span className="ml-2 text-xs text-gray-400 font-normal">(YouTube link — optional)</span>
+          </label>
+          <input
+            type="url"
+            value={materialVideoUrl}
+            onChange={(e) => setMaterialVideoUrl(e.target.value)}
+            placeholder="https://www.youtube.com/watch?v=..."
+            className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-400"
+          />
+          {materialVideoUrl ? (
+            <p className="mt-1 text-xs text-green-600">✓ Material video set — users can watch it before attempting the test</p>
+          ) : (
+            <p className="mt-1 text-xs text-gray-400">Study video for this test's syllabus — available before the test</p>
+          )}
+        </div>
+
+        {/* Explanation Video URL */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Explanation Video URL
             <span className="ml-2 text-xs text-gray-400 font-normal">(YouTube link — optional)</span>
           </label>
           <input
@@ -217,7 +239,7 @@ export default function TestSeriesTestFormPage() {
             className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-400"
           />
           {videoUrl && (
-            <p className="mt-1 text-xs text-green-600">✓ Video URL set — users will see a "Video" button after attempting the test</p>
+            <p className="mt-1 text-xs text-green-600">✓ Explanation video set — users will see an "Explanation" button after attempting the test</p>
           )}
         </div>
 

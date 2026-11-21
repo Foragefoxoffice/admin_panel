@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { sendAdminNotification, fetchAllUsers } from "../../utils/api";
 
 // Keep in sync with renderTemplate in
@@ -41,6 +42,15 @@ const DEEP_LINK_SCREENS = [
     { value: "Subscription", label: "Subscription / Upgrade" },
 ];
 
+// value = what the backend's `platform` field expects. Single-platform
+// sends only reach users whose app has reported its OS (user.fcmPlatform);
+// the success message says how many were left out as unknown.
+const PLATFORM_OPTIONS = [
+    { value: "ALL", label: "All Devices", hint: "Android + iOS" },
+    { value: "ANDROID", label: "Android Only", hint: "Android app users" },
+    { value: "IOS", label: "iOS Only", hint: "iPhone / iPad users" },
+];
+
 const VariableHints = () => (
     <div className="bg-purple-50 border border-purple-200 rounded-lg p-3 mb-2 space-y-1.5">
         <p className="text-xs text-[#51216E] font-medium">
@@ -76,6 +86,7 @@ const SendNotification = () => {
     const [loading, setLoading] = useState(false);
     const [alert, setAlert] = useState({ type: "", text: "" });
     const [forceResend, setForceResend] = useState(false);
+    const [platform, setPlatform] = useState("ALL");
 
     const handleImageChange = (e) => {
         const file = e.target.files[0];
@@ -215,6 +226,7 @@ const SendNotification = () => {
             const payload = {
                 title,
                 message,
+                platform,
                 ...(deepLinkScreen ? { deepLinkScreen } : {}),
                 ...(forceResend ? { forceResend: true } : {}),
             };
@@ -249,6 +261,10 @@ const SendNotification = () => {
 
             const skippedParts = [];
             if (result?.skippedAlreadyNotified) skippedParts.push(`${result.skippedAlreadyNotified} already notified`);
+            if (result?.skippedOtherPlatform) {
+                const unknown = result.unknownPlatform ? `, incl. ${result.unknownPlatform} with unknown device` : "";
+                skippedParts.push(`${result.skippedOtherPlatform} not on ${platform === 'IOS' ? 'iOS' : 'Android'}${unknown}`);
+            }
             const skippedNote = skippedParts.length ? ` (skipped: ${skippedParts.join(", ")})` : "";
 
             // Real device-delivery outcome, not just "a notification row was
@@ -279,6 +295,7 @@ const SendNotification = () => {
             setSelectedUsers([]);
             setSearchQuery("");
             setForceResend(false);
+            setPlatform("ALL");
         } catch (error) {
             setAlert({
                 type: "error",
@@ -292,7 +309,15 @@ const SendNotification = () => {
 
     return (
         <div className="p-6 md:p-10">
-            <h1 className="font-bold mb-6">Send Push Notification</h1>
+            <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+                <h1 className="font-bold">Send Push Notification</h1>
+                <Link
+                    to="/admin/notification-history"
+                    className="px-4 py-2 border-2 border-[#51216E] text-[#51216E] hover:bg-purple-50 rounded-lg font-medium transition-all"
+                >
+                    View History
+                </Link>
+            </div>
 
             {/* Alert */}
             {alert.text && (
@@ -433,6 +458,39 @@ const SendNotification = () => {
                         </div>
                     </div>
                 )}
+
+                {/* Platform Targeting */}
+                <div className="bg-gray-50 rounded-lg p-5 space-y-4">
+                    <h3 className="font-bold text-[#35095E]">Select Platform</h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        {PLATFORM_OPTIONS.map((opt) => (
+                            <label key={opt.value} className="cursor-pointer">
+                                <input
+                                    type="radio"
+                                    checked={platform === opt.value}
+                                    onChange={() => setPlatform(opt.value)}
+                                    className="peer sr-only"
+                                />
+                                <div className="p-4 border-2 border-gray-200 rounded-lg peer-checked:border-[#51216E] peer-checked:bg-purple-50 transition-all hover:border-[#51216E] h-full">
+                                    <div className="flex items-center gap-3">
+                                        <div className="w-5 h-5 rounded-full border-2 border-gray-300 flex items-center justify-center flex-shrink-0">
+                                            {platform === opt.value && <div className="w-2 h-2 bg-[#51216E] rounded-full"></div>}
+                                        </div>
+                                        <div>
+                                            <p className="font-bold text-[#35095E]">{opt.label}</p>
+                                            <p className="text-xs text-gray-500">{opt.hint}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </label>
+                        ))}
+                    </div>
+                    {platform !== "ALL" && (
+                        <p className="text-xs text-gray-500">
+                            Combined with the recipients below. Users whose device type isn't known yet (they haven't opened the app since this was added) are left out.
+                        </p>
+                    )}
+                </div>
 
                 {/* Recipient Selection */}
                 <div className="bg-gray-50 rounded-lg p-5 space-y-4">

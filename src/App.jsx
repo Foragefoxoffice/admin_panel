@@ -33,7 +33,10 @@ import Pdf from './pages/admin/Pdf';
 import PdfPremium from './pages/admin/PdfPremium';
 import ViewFreeMaterials from './pages/admin/ViewFreeMaterials';
 import UploadFreeMaterial from './pages/admin/UploadFreeMaterial';
+import TopicVideos from './pages/admin/TopicVideos';
+import AddTopicVideo from './pages/admin/AddTopicVideo';
 import SendNotification from './pages/admin/SendNotification';
+import NotificationHistory from './pages/admin/NotificationHistory';
 import Coupons from './pages/admin/Coupons';
 import Payments from './pages/admin/Payments';
 import NeetPlansPage from './pages/admin/NeetPlansPage';
@@ -149,7 +152,10 @@ function App() {
             <Route path="pdf-premium" element={<PdfPremium />} />
             <Route path="free-materials" element={<ViewFreeMaterials />} />
             <Route path="free-material-upload" element={<UploadFreeMaterial />} />
+            <Route path="topic-videos" element={<TopicVideos />} />
+            <Route path="topic-video-add" element={<AddTopicVideo />} />
             <Route path="send-notification" element={<SendNotification />} />
+            <Route path="notification-history" element={<NotificationHistory />} />
             <Route path="coupons" element={<Coupons />} />
             <Route path="payments" element={<Payments />} />
             <Route path="neet-plans" element={<NeetPlansPage />} />

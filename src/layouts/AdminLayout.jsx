@@ -18,6 +18,7 @@ import {
   ShoppingOutlined,
   CreditCardOutlined,
   GiftOutlined,
+  VideoCameraOutlined,
   SnippetsOutlined,
   MenuFoldOutlined,
   MenuUnfoldOutlined,
@@ -107,7 +108,24 @@ function buildMenuItems(navigate) {
         { key: '/admin/free-material-upload',  label: 'Add Material',   icon: <UploadOutlined />,     onClick: go('/admin/free-material-upload') },
       ],
     },
-    { key: '/admin/send-notification', icon: <SendOutlined />,   label: 'Notifications', onClick: go('/admin/send-notification') },
+    {
+      key: 'videos-group',
+      icon: <VideoCameraOutlined />,
+      label: 'Topic Videos',
+      children: [
+        { key: '/admin/topic-videos',    label: 'All Videos', icon: <FolderOpenOutlined />, onClick: go('/admin/topic-videos') },
+        { key: '/admin/topic-video-add', label: 'Add Video',  icon: <PlusOutlined />,       onClick: go('/admin/topic-video-add') },
+      ],
+    },
+    {
+      key: 'notifications-group',
+      icon: <SendOutlined />,
+      label: 'Notifications',
+      children: [
+        { key: '/admin/send-notification',    label: 'Send Notification', icon: <SendOutlined />,          onClick: go('/admin/send-notification') },
+        { key: '/admin/notification-history', label: 'History',           icon: <UnorderedListOutlined />, onClick: go('/admin/notification-history') },
+      ],
+    },
     { key: '/admin/blocks',            icon: <StopOutlined />,     label: 'Blocks',        onClick: go('/admin/blocks') },
     { key: '/admin/settings',          icon: <SettingOutlined />,  label: 'App Settings',  onClick: go('/admin/settings') },
     {
@@ -176,8 +194,10 @@ function getOpenKey(pathname) {
   if (pathname.startsWith('/admin/neet-plans')) return 'neet-group';
   if (['/admin/materials','/admin/material-upload','/admin/pdf-premium'].some(p => pathname.startsWith(p))) return 'materials-group';
   if (['/admin/free-materials','/admin/free-material-upload'].some(p => pathname.startsWith(p))) return 'free-group';
+  if (['/admin/topic-videos','/admin/topic-video-add'].some(p => pathname.startsWith(p))) return 'videos-group';
   if (['/admin/news','/admin/addnews'].some(p => pathname.startsWith(p))) return 'news-group';
   if (['/admin/banners','/admin/addbanners'].some(p => pathname.startsWith(p))) return 'banners-group';
+  if (['/admin/send-notification','/admin/notification-history'].some(p => pathname.startsWith(p))) return 'notifications-group';
   if (['/admin/ai/dictionary', '/admin/ai/test-series-dictionary', '/admin/ai/translation', '/admin/ai/chat-usage'].some(p => pathname.startsWith(p))) return 'ai-group';
   if (pathname.startsWith('/admin/sales-agent')) return 'ai-employee-group';
   // (translation/entries is covered by the '/admin/ai/translation' prefix above)
@@ -201,7 +221,10 @@ const PAGE_LABELS = {
   '/admin/pdf-premium':         { label: 'Premium Blocks',      icon: <StopOutlined /> },
   '/admin/free-materials':      { label: 'Free Materials',      icon: <GiftOutlined /> },
   '/admin/free-material-upload':{ label: 'Add Free Material',   icon: <UploadOutlined /> },
+  '/admin/topic-videos':        { label: 'Topic Videos',        icon: <VideoCameraOutlined /> },
+  '/admin/topic-video-add':     { label: 'Add Topic Video',     icon: <PlusOutlined /> },
   '/admin/send-notification':   { label: 'Send Notification',   icon: <SendOutlined /> },
+  '/admin/notification-history':{ label: 'Notification History', icon: <UnorderedListOutlined /> },
   '/admin/blocks':              { label: 'Blocks',              icon: <StopOutlined /> },
   '/admin/reports':             { label: 'Reports',             icon: <BarChartOutlined /> },
   '/admin/news':                { label: 'News',                icon: <BellOutlined /> },
