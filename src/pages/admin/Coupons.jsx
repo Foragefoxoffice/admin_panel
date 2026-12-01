@@ -15,6 +15,7 @@ const Coupons = () => {
     maxUsage: "",
     maxPerUser: "",
     expiresAt: "",
+    scope: "PREMIUM",
   });
 
   const loadCoupons = async () => {
@@ -39,6 +40,7 @@ const Coupons = () => {
       maxUsage: coupon.maxUsage || "",
       maxPerUser: coupon.maxPerUser || "",
       expiresAt: coupon.expiresAt ? coupon.expiresAt.split("T")[0] : "",
+      scope: coupon.scope || "PREMIUM",
     });
     setShowModal(true);
   };
@@ -93,6 +95,7 @@ const Coupons = () => {
         maxUsage: "",
         maxPerUser: "",
         expiresAt: "",
+        scope: "PREMIUM",
       });
       setEditingId(null);
       loadCoupons();
@@ -112,6 +115,7 @@ const Coupons = () => {
       maxUsage: "",
       maxPerUser: "",
       expiresAt: "",
+      scope: "PREMIUM",
     });
     setShowModal(true);
   };
@@ -137,6 +141,7 @@ const Coupons = () => {
             <thead className="bg-gray-50 text-xs uppercase font-semibold text-gray-500">
               <tr>
                 <th className="px-6 py-4">Code</th>
+                <th className="px-6 py-4">Applies To</th>
                 <th className="px-6 py-4">Type</th>
                 <th className="px-6 py-4">Value</th>
                 <th className="px-6 py-4 text-center">Usage</th>
@@ -154,6 +159,13 @@ const Coupons = () => {
                       <span className="px-3 py-1 bg-purple-50 text-purple-700 rounded-md border border-purple-100 font-mono">
                         {c.code}
                       </span>
+                    </td>
+                    <td className="px-6 py-4">
+                      {c.scope === "TEST_SERIES" ? (
+                        <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800">Test Series</span>
+                      ) : (
+                        <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800">Premium</span>
+                      )}
                     </td>
                     <td className="px-6 py-4 capitalize">
                       <div className="flex items-center gap-2">
@@ -220,7 +232,7 @@ const Coupons = () => {
                 ))
               ) : (
                 <tr>
-                  <td colSpan="8" className="px-6 py-12 text-center text-gray-400">
+                  <td colSpan="9" className="px-6 py-12 text-center text-gray-400">
                     No coupons found. Create one to get started.
                   </td>
                 </tr>
@@ -255,6 +267,23 @@ const Coupons = () => {
                   value={form.code}
                   onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })}
                 />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Applies To</label>
+                <select
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none bg-white"
+                  value={form.scope}
+                  onChange={(e) => setForm({ ...form, scope: e.target.value })}
+                >
+                  <option value="PREMIUM">Premium Plan (normal coupon)</option>
+                  <option value="TEST_SERIES">Test Series only</option>
+                </select>
+                <p className="text-xs text-gray-500 mt-1">
+                  {form.scope === "TEST_SERIES"
+                    ? "Works only on the test series purchase screen."
+                    : "Works on premium plan checkout (incl. premium + test series). Not accepted on test-series-only purchase."}
+                </p>
               </div>
 
               <div className="grid grid-cols-2 gap-4">

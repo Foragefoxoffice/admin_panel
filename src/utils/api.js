@@ -2,7 +2,7 @@ import axios from "axios";
 
 // Axios instance with base URL
 const API = axios.create({
-  baseURL: "http://localhost:5008/api",
+  baseURL: "https://mitoslearning.in/api",
 });
 
 // Interceptor to attach the token with every request
@@ -891,6 +891,22 @@ export const runTranslationBatch = async (source, batchSize) => {
   }
 };
 
+// One-click pipeline: keywords -> Hindi keywords -> Hindi questions -> link
+export const startNewQuestionsPipeline = async (source, offpeakOnly = true) => {
+  const { data } = await API.post("/ai/pipeline/start", { source, offpeakOnly });
+  return data;
+};
+
+export const stopNewQuestionsPipeline = async () => {
+  const { data } = await API.post("/ai/pipeline/stop");
+  return data;
+};
+
+export const fetchNewQuestionsPipelineStatus = async () => {
+  const { data } = await API.get("/ai/pipeline/status");
+  return data;
+};
+
 export const fetchTranslationProgress = async () => {
   try {
     const { data } = await API.get("/ai/translation/progress");
@@ -1133,5 +1149,18 @@ export const updateTopicVideo = async (id, changes) => {
 
 export const deleteTopicVideo = async (id) => {
   const { data } = await API.delete(`/topic-videos/${id}`);
+  return data;
+};
+
+// 🔒 Admin only: contacts (phone/email) of deleted accounts that are blocked
+// from logging in / registering again. Values are masked server-side.
+export const fetchDeletedContacts = async () => {
+  const { data } = await API.get("/users/deleted-contacts");
+  return data;
+};
+
+// 🔒 Admin only: unblock — that phone/email can register a fresh account.
+export const unblockDeletedContact = async (id) => {
+  const { data } = await API.delete(`/users/deleted-contacts/${id}`);
   return data;
 };

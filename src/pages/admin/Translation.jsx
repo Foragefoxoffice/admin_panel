@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { runTranslationBatch, fetchTranslationProgress, fetchTranslationEntries } from "../../utils/api";
+import NewQuestionsPipeline from "../../components/admin/NewQuestionsPipeline";
 
 // Manual batches only — no Auto Mode yet (unlike AI Dictionary), by design:
 // this pipeline was just verified at small scale, so scaling up stays a
@@ -166,6 +167,9 @@ const Translation = () => {
         </div>
       )}
 
+      <NewQuestionsPipeline />
+
+      <h2 className="font-semibold text-gray-700 mb-3">Manual question translation batches</h2>
       <div className="grid md:grid-cols-2 gap-6 mb-8">
         <SourceCard
           title="Practice Questions" source="practice"

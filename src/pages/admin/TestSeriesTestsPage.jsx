@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import { API_BASE_URL } from "@/utils/config";
@@ -6,7 +6,7 @@ import toast from "react-hot-toast";
 import {
   ArrowLeft, Plus, Trash2, Edit, ToggleLeft, ToggleRight,
   Clock, FileQuestion, BookOpen, ChevronRight, ChevronUp, ChevronDown,
-  CheckCircle2, AlertCircle,
+  CheckCircle2, AlertCircle, Search, X,
 } from "lucide-react";
 
 export default function TestSeriesTestsPage() {
@@ -17,6 +17,13 @@ export default function TestSeriesTestsPage() {
   const [tests, setTests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [reordering, setReordering] = useState(false);
+
+  // ── Filters / sort (client-side) ──
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");     // all | published | unpublished
+  const [subjectFilter, setSubjectFilter] = useState("all");
+  const [questionsFilter, setQuestionsFilter] = useState("all"); // all | complete | incomplete
+  const [sortBy, setSortBy] = useState("manual");
 
   const token = localStorage.getItem("token");
   const headers = { Authorization: `Bearer ${token}` };
@@ -76,6 +83,42 @@ export default function TestSeriesTestsPage() {
     } finally { setReordering(false); }
   };
 
+  const subjectOptions = useMemo(
+    () => [...new Set(tests.flatMap((t) => (t.subjectConfigs || []).map((sc) => sc.subjectName)).filter(Boolean))].sort(),
+    [tests]
+  );
+  const isDefaultView = !search.trim() && statusFilter === "all" && subjectFilter === "all"
+    && questionsFilter === "all" && sortBy === "manual";
+  const visibleTests = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    let list = tests.filter((t) => {
+      if (q && !(t.name || "").toLowerCase().includes(q)) return false;
+      if (statusFilter === "published" && !t.isPublished) return false;
+      if (statusFilter === "unpublished" && t.isPublished) return false;
+      if (subjectFilter !== "all" && !(t.subjectConfigs || []).some((sc) => sc.subjectName === subjectFilter)) return false;
+      const added = t._count?.questions ?? 0;
+      const complete = added >= (t.totalQuestions || 0);
+      if (questionsFilter === "complete" && !complete) return false;
+      if (questionsFilter === "incomplete" && complete) return false;
+      return true;
+    });
+    const byName = (a, b) => (a.name || "").localeCompare(b.name || "", undefined, { numeric: true });
+    const sorters = {
+      name_asc: byName,
+      name_desc: (a, b) => byName(b, a),
+      newest: (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
+      oldest: (a, b) => new Date(a.createdAt) - new Date(b.createdAt),
+      duration_asc: (a, b) => (a.duration || 0) - (b.duration || 0),
+      duration_desc: (a, b) => (b.duration || 0) - (a.duration || 0),
+      questions_desc: (a, b) => (b._count?.questions ?? 0) - (a._count?.questions ?? 0),
+    };
+    if (sorters[sortBy]) list = [...list].sort(sorters[sortBy]);
+    return list;
+  }, [tests, search, statusFilter, subjectFilter, questionsFilter, sortBy]);
+  const clearFilters = () => {
+    setSearch(""); setStatusFilter("all"); setSubjectFilter("all"); setQuestionsFilter("all"); setSortBy("manual");
+  };
+
   const publishedCount = tests.filter((t) => t.isPublished).length;
 
   if (loading) {
@@ -132,6 +175,56 @@ export default function TestSeriesTestsPage() {
         ))}
       </div>
 
+      {/* ── Filters / Sort ────────────────────────────────────────── */}
+      {tests.length > 0 && (
+        <div className="bg-white border border-gray-100 rounded-xl shadow-sm p-3 flex flex-wrap items-center gap-2">
+          <div className="relative flex-1 min-w-[220px]">
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search tests…"
+              className="w-full pl-9 pr-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none"
+            />
+          </div>
+          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white text-gray-700 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none">
+            <option value="all">All status</option>
+            <option value="published">Published</option>
+            <option value="unpublished">Unpublished</option>
+          </select>
+          {subjectOptions.length > 1 && (
+            <select value={subjectFilter} onChange={(e) => setSubjectFilter(e.target.value)} className="px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white text-gray-700 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none">
+              <option value="all">All subjects</option>
+              {subjectOptions.map((s) => <option key={s} value={s}>{s}</option>)}
+            </select>
+          )}
+          <select value={questionsFilter} onChange={(e) => setQuestionsFilter(e.target.value)} className="px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white text-gray-700 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none">
+            <option value="all">All questions</option>
+            <option value="complete">Questions complete</option>
+            <option value="incomplete">Questions missing</option>
+          </select>
+          <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white text-gray-700 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none">
+            <option value="manual">Sort: Manual order</option>
+            <option value="name_asc">Name A → Z</option>
+            <option value="name_desc">Name Z → A</option>
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="duration_asc">Duration: Short → Long</option>
+            <option value="duration_desc">Duration: Long → Short</option>
+            <option value="questions_desc">Most questions</option>
+          </select>
+          {!isDefaultView && (
+            <button onClick={clearFilters} className="flex items-center gap-1 px-3 py-2 text-sm text-gray-500 hover:text-purple-700 rounded-lg hover:bg-purple-50">
+              <X size={14} /> Clear
+            </button>
+          )}
+          <span className="text-xs text-gray-400 ml-auto">
+            {visibleTests.length} of {tests.length}
+            {!isDefaultView && " · reorder disabled while filtered/sorted"}
+          </span>
+        </div>
+      )}
+
       {/* ── Tests List ────────────────────────────────────────────── */}
       {tests.length === 0 ? (
         <div className="text-center py-20 bg-white rounded-xl border border-gray-100 shadow-sm">
@@ -149,7 +242,12 @@ export default function TestSeriesTestsPage() {
         </div>
       ) : (
         <div className="space-y-2">
-          {tests.map((test, idx) => (
+          {visibleTests.length === 0 && (
+            <div className="text-center py-12 bg-white rounded-xl border border-gray-100 text-sm text-gray-400">
+              No tests match these filters.
+            </div>
+          )}
+          {visibleTests.map((test) => { const idx = tests.indexOf(test); return (
             <div
               key={test.id}
               className="group bg-white border border-gray-100 rounded-xl shadow-sm hover:shadow-md hover:border-purple-100 transition-all duration-200 overflow-hidden"
@@ -162,7 +260,7 @@ export default function TestSeriesTestsPage() {
                 <div className="flex flex-col items-center justify-center gap-0 px-2 py-3 shrink-0 border-r border-gray-50">
                   <button
                     onClick={() => moveTest(idx, -1)}
-                    disabled={idx === 0 || reordering}
+                    disabled={idx === 0 || reordering || !isDefaultView}
                     className="p-1 rounded hover:bg-purple-50 text-gray-300 hover:text-purple-500 disabled:opacity-20 disabled:cursor-not-allowed transition-colors"
                   >
                     <ChevronUp size={13} />
@@ -170,7 +268,7 @@ export default function TestSeriesTestsPage() {
                   <span className="text-xs font-bold text-gray-300 w-5 text-center py-0.5">{idx + 1}</span>
                   <button
                     onClick={() => moveTest(idx, 1)}
-                    disabled={idx === tests.length - 1 || reordering}
+                    disabled={idx === tests.length - 1 || reordering || !isDefaultView}
                     className="p-1 rounded hover:bg-purple-50 text-gray-300 hover:text-purple-500 disabled:opacity-20 disabled:cursor-not-allowed transition-colors"
                   >
                     <ChevronDown size={13} />
@@ -245,7 +343,7 @@ export default function TestSeriesTestsPage() {
                 </div>
               </div>
             </div>
-          ))}
+          ); })}
         </div>
       )}
     </div>

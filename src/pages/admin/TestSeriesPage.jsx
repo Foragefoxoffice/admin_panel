@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { API_BASE_URL } from "@/utils/config";
 import {
   Plus, Trash2, Edit, ToggleLeft, ToggleRight, BookOpen,
   ChevronRight, ChevronDown, ChevronUp, Smartphone, Package,
-  CheckCircle2, XCircle, FileQuestion, IndianRupee,
+  CheckCircle2, XCircle, FileQuestion, IndianRupee, Search, X,
 } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -18,6 +18,12 @@ export default function TestSeriesPage() {
   const [newBundleFeature, setNewBundleFeature] = useState("");
   const [bundleSaving, setBundleSaving] = useState(false);
   const [bundleOpen, setBundleOpen] = useState(false);
+
+  // ── Filters / sort (client-side) ──
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all"); // all | active | inactive
+  const [priceFilter, setPriceFilter] = useState("all");   // all | free | paid
+  const [sortBy, setSortBy] = useState("manual");
   const navigate = useNavigate();
 
   const token = localStorage.getItem("token");
@@ -115,6 +121,32 @@ export default function TestSeriesPage() {
       fetchPackages();
     }
   };
+
+  const isDefaultView = !search.trim() && statusFilter === "all" && priceFilter === "all" && sortBy === "manual";
+  const visiblePackages = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    let list = packages.filter((p) => {
+      if (q && !`${p.title || ""} ${p.description || ""}`.toLowerCase().includes(q)) return false;
+      if (statusFilter === "active" && !p.isActive) return false;
+      if (statusFilter === "inactive" && p.isActive) return false;
+      if (priceFilter === "free" && Number(p.price) > 0) return false;
+      if (priceFilter === "paid" && !(Number(p.price) > 0)) return false;
+      return true;
+    });
+    const byName = (a, b) => (a.title || "").localeCompare(b.title || "");
+    const sorters = {
+      name_asc: byName,
+      name_desc: (a, b) => byName(b, a),
+      price_asc: (a, b) => Number(a.price || 0) - Number(b.price || 0),
+      price_desc: (a, b) => Number(b.price || 0) - Number(a.price || 0),
+      tests_desc: (a, b) => (b._count?.tests ?? 0) - (a._count?.tests ?? 0),
+      newest: (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
+      oldest: (a, b) => new Date(a.createdAt) - new Date(b.createdAt),
+    };
+    if (sorters[sortBy]) list = [...list].sort(sorters[sortBy]);
+    return list;
+  }, [packages, search, statusFilter, priceFilter, sortBy]);
+  const clearFilters = () => { setSearch(""); setStatusFilter("all"); setPriceFilter("all"); setSortBy("manual"); };
 
   const activeCount = packages.filter((p) => p.isActive).length;
   const totalTests = packages.reduce((sum, p) => sum + (p._count?.tests ?? 0), 0);
@@ -359,6 +391,50 @@ export default function TestSeriesPage() {
         )}
       </div>
 
+      {/* ── Filters / Sort ─────────────────────────────────────────── */}
+      {!loading && packages.length > 0 && (
+        <div className="bg-white border border-gray-100 rounded-xl shadow-sm p-3 flex flex-wrap items-center gap-2">
+          <div className="relative flex-1 min-w-[220px]">
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search packages…"
+              className="w-full pl-9 pr-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none"
+            />
+          </div>
+          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white text-gray-700 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none">
+            <option value="all">All status</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </select>
+          <select value={priceFilter} onChange={(e) => setPriceFilter(e.target.value)} className="px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white text-gray-700 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none">
+            <option value="all">Free &amp; Paid</option>
+            <option value="free">Free</option>
+            <option value="paid">Paid</option>
+          </select>
+          <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white text-gray-700 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none">
+            <option value="manual">Sort: Manual order</option>
+            <option value="name_asc">Name A → Z</option>
+            <option value="name_desc">Name Z → A</option>
+            <option value="price_asc">Price: Low → High</option>
+            <option value="price_desc">Price: High → Low</option>
+            <option value="tests_desc">Most tests</option>
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+          </select>
+          {!isDefaultView && (
+            <button onClick={clearFilters} className="flex items-center gap-1 px-3 py-2 text-sm text-gray-500 hover:text-purple-700 rounded-lg hover:bg-purple-50">
+              <X size={14} /> Clear
+            </button>
+          )}
+          <span className="text-xs text-gray-400 ml-auto">
+            {visiblePackages.length} of {packages.length}
+            {!isDefaultView && " · reorder disabled while filtered/sorted"}
+          </span>
+        </div>
+      )}
+
       {/* ── Packages List ──────────────────────────────────────────── */}
       {loading ? (
         <div className="flex justify-center items-center h-40">
@@ -378,7 +454,12 @@ export default function TestSeriesPage() {
         </div>
       ) : (
         <div className="space-y-2">
-          {packages.map((pkg, idx) => (
+          {visiblePackages.length === 0 && (
+            <div className="text-center py-12 bg-white rounded-xl border border-gray-100 text-sm text-gray-400">
+              No packages match these filters.
+            </div>
+          )}
+          {visiblePackages.map((pkg) => { const idx = packages.indexOf(pkg); return (
             <div
               key={pkg.id}
               className="group bg-white border border-gray-100 rounded-xl shadow-sm hover:shadow-md hover:border-purple-100 transition-all duration-200 overflow-hidden"
@@ -391,7 +472,7 @@ export default function TestSeriesPage() {
                 <div className="flex flex-col items-center justify-center gap-0 px-2 py-3 shrink-0 border-r border-gray-50">
                   <button
                     onClick={() => handleMove(idx, "up")}
-                    disabled={idx === 0}
+                    disabled={idx === 0 || !isDefaultView}
                     className="p-1 rounded hover:bg-purple-50 disabled:opacity-20 disabled:cursor-not-allowed transition-colors"
                     title="Move up"
                   >
@@ -400,7 +481,7 @@ export default function TestSeriesPage() {
                   <span className="text-xs font-bold text-gray-300 w-5 text-center py-0.5">{idx + 1}</span>
                   <button
                     onClick={() => handleMove(idx, "down")}
-                    disabled={idx === packages.length - 1}
+                    disabled={idx === packages.length - 1 || !isDefaultView}
                     className="p-1 rounded hover:bg-purple-50 disabled:opacity-20 disabled:cursor-not-allowed transition-colors"
                     title="Move down"
                   >
@@ -476,7 +557,7 @@ export default function TestSeriesPage() {
                 </div>
               </div>
             </div>
-          ))}
+          ); })}
         </div>
       )}
     </div>

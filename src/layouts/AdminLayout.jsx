@@ -75,6 +75,7 @@ function buildMenuItems(navigate) {
       label: 'Users',
       children: [
         { key: '/admin/user',     label: 'All Users', icon: <UserOutlined />,    onClick: go('/admin/user') },
+        { key: '/admin/deleted-contacts', label: 'Deleted Contacts', icon: <StopOutlined />, onClick: go('/admin/deleted-contacts') },
         { key: '/admin/coupons',  label: 'Coupons',   icon: <GiftOutlined />,    onClick: go('/admin/coupons') },
         { key: '/admin/payments', label: 'Payments',  icon: <CreditCardOutlined />, onClick: go('/admin/payments') },
       ],
@@ -190,7 +191,7 @@ function getSelectedKey(pathname) {
 function getOpenKey(pathname) {
   if (pathname.startsWith('/admin/test-series')) return 'test-series-group';
   if (['/admin/questions','/admin/upload','/admin/question','/admin/export'].some(p => pathname.startsWith(p))) return 'questions-group';
-  if (['/admin/user','/admin/coupons','/admin/payments'].some(p => pathname.startsWith(p))) return 'users-group';
+  if (['/admin/user','/admin/deleted-contacts','/admin/coupons','/admin/payments'].some(p => pathname.startsWith(p))) return 'users-group';
   if (pathname.startsWith('/admin/neet-plans')) return 'neet-group';
   if (['/admin/materials','/admin/material-upload','/admin/pdf-premium'].some(p => pathname.startsWith(p))) return 'materials-group';
   if (['/admin/free-materials','/admin/free-material-upload'].some(p => pathname.startsWith(p))) return 'free-group';
@@ -212,6 +213,7 @@ const PAGE_LABELS = {
   '/admin/question':            { label: 'Add Question',        icon: <PlusOutlined /> },
   '/admin/export':              { label: 'Export Questions',    icon: <ExportOutlined /> },
   '/admin/user':                { label: 'Users',               icon: <UserOutlined /> },
+  '/admin/deleted-contacts':    { label: 'Deleted Contacts',    icon: <StopOutlined /> },
   '/admin/coupons':             { label: 'Coupons',             icon: <GiftOutlined /> },
   '/admin/payments':            { label: 'Payments',            icon: <CreditCardOutlined /> },
   '/admin/neet-plans':          { label: 'NEET Plans',          icon: <CrownOutlined /> },

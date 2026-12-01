@@ -12,6 +12,7 @@ import AdminLayout from './layouts/AdminLayout';
 
 // Admin pages
 import UserList from './pages/admin/UserList';
+import DeletedContacts from './pages/admin/DeletedContacts';
 import UserDetail from './pages/admin/UserDetail';
 import BannerListPage from './pages/admin/BannerListPage';
 import CreateBannerPage from './pages/admin/CreateBannerPage';
@@ -132,6 +133,7 @@ function App() {
             <Route index element={<Navigate to="types" replace />} />
             <Route path="user" element={<UserList />} />
             <Route path="user/:id" element={<UserDetail />} />
+            <Route path="deleted-contacts" element={<DeletedContacts />} />
             <Route path="banners" element={<BannerListPage />} />
             <Route path="addbanners" element={<CreateBannerPage />} />
             <Route path="news" element={<News />} />
